@@ -1,9 +1,9 @@
 apiVersion: backstage.io/v1alpha1
 kind: Component
 metadata:
-  name: gitops-sample-app
+  name: "{{ values.name | replace(' ', '-') | lower }}"
   description: "A sample Node.js microservice deployed via Argo CD"
-  owner: devOps
+  owner: "{{ values.owner }}"
   tags:
     - gitops
     - microservice
@@ -11,5 +11,5 @@ metadata:
 spec:
   type: service
   lifecycle: experimental
-  owner: devOps
+  owner: "{{ values.owner }}"
   system: sample-system
