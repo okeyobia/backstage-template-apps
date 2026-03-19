@@ -5,7 +5,7 @@ metadata:
   title: GitOps App with ArgoCD
   description: Create a microservice deployed via Argo CD (GitOps)
 spec:
-  owner: platform-team
+  owner: devOps
   type: service
 
   parameters:
