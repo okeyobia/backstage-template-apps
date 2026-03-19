@@ -1,0 +1,51 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: aws-terraform-infra
+  title: AWS Infrastructure (Terraform)
+  description: Provision AWS resources using Terraform
+spec:
+  owner: platform-team
+  type: infrastructure
+
+  parameters:
+    - title: AWS Configuration
+      required:
+        - projectName
+        - region
+      properties:
+        projectName:
+          type: string
+          title: Project Name
+        region:
+          type: string
+          title: AWS Region
+          default: us-east-1
+
+  steps:
+    - id: fetch-template
+      name: Fetch Terraform Template
+      action: fetch:template
+      input:
+        url: ./terraform-skeleton
+        values:
+          projectName: ${{ parameters.projectName }}
+          region: ${{ parameters.region }}
+
+    - id: publish
+      name: Publish Repo
+      action: publish:github
+      input:
+        repoUrl: github.com?repo=${{ parameters.projectName }}-infra&owner=my-org
+
+    - id: trigger-pipeline
+      name: Trigger CI/CD
+      action: github:actions:dispatch
+      input:
+        workflowId: terraform.yml
+        repoUrl: ${{ steps.publish.output.repoUrl }}
+
+  output:
+    links:
+      - title: Repo
+        url: ${{ steps.publish.output.remoteUrl }}

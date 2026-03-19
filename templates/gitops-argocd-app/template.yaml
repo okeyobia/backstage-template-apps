@@ -1,0 +1,72 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: gitops-argocd-app
+  title: GitOps App with ArgoCD
+  description: Create a microservice deployed via Argo CD (GitOps)
+spec:
+  owner: platform-team
+  type: service
+
+  parameters:
+    - title: Application Details
+      required:
+        - name
+        - owner
+        - repoOwner
+      properties:
+        name:
+          type: string
+          title: App Name
+        owner:
+          type: string
+          title: Owner
+        repoOwner:
+          type: string
+          title: GitHub Org/User
+        image:
+          type: string
+          title: Docker Image
+          default: nginx
+        namespace:
+          type: string
+          default: default
+
+  steps:
+    - id: fetch-base
+      name: Fetch App Template
+      action: fetch:template
+      input:
+        url: ./gitops-skeleton
+        values:
+          name: ${{ parameters.name }}
+          owner: ${{ parameters.owner }}
+          image: ${{ parameters.image }}
+          namespace: ${{ parameters.namespace }}
+
+    - id: publish
+      name: Publish Repo
+      action: publish:github
+      input:
+        repoUrl: github.com?repo=${{ parameters.name }}&owner=${{ parameters.repoOwner }}
+
+    - id: register
+      name: Register in Backstage
+      action: catalog:register
+      input:
+        repoContentsUrl: ${{ steps.publish.output.repoContentsUrl }}
+        catalogInfoPath: "/catalog-info.yaml"
+
+    - id: create-argocd-app
+      name: Create ArgoCD App
+      action: argocd:create-app
+      input:
+        appName: ${{ parameters.name }}
+        repoUrl: ${{ steps.publish.output.remoteUrl }}
+        path: k8s
+        namespace: ${{ parameters.namespace }}
+
+  output:
+    links:
+      - title: GitHub Repo
+        url: ${{ steps.publish.output.remoteUrl }}
